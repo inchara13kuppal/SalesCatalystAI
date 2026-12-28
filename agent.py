@@ -115,12 +115,11 @@ def run_sales_catalyst_agent(custom_prompt=None):
     for attempt in range(max_retries):
         try:
             response = ai_client.models.generate_content(
-                model='gemini-2.5-flash',
+                model=os.getenv('GEMINI_MODEL', 'gemini-3.5-flash-lite'),
                 contents=orchestration_prompt,
                 config=types.GenerateContentConfig(
                     system_instruction=system_instruction,
                     tools=available_tools,
-                    temperature=0.2,
                 )
             )
             

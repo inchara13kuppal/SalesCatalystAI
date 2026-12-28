@@ -1,13 +1,11 @@
 import os
 import hmac
-import html
 from flask import Flask, jsonify, request
 from flask_cors import CORS
 from pymongo import MongoClient
 from dotenv import load_dotenv
 
 # Import your modular tools
-from email_service import send_sales_email
 from agent import run_sales_catalyst_agent 
 
 load_dotenv()
@@ -18,6 +16,12 @@ CORS(app)
 
 client = MongoClient(MONGO_URI)
 db = client.salescatalyst
+
+def is_owner():
+    """True only if the request carries the ADMIN_TOKEN set on the host."""
+    token = os.getenv("ADMIN_TOKEN")
+    sent = request.headers.get("X-Admin-Token", "")
+    return bool(token) and hmac.compare_digest(sent.encode(), token.encode())
 
 @app.route('/api/health', methods=['GET'])
 def health():
@@ -33,7 +37,9 @@ def health():
 def get_leads():
     """Endpoint for the frontend to fetch and display all leads."""
     try:
-        leads = list(db.crm_leads.find({}, {"_id": 0}).limit(20))
+        # Leads that already have a draft come first, so visitors see samples
+        leads = list(db.crm_leads.find({"draft_text": {"$exists": True}}, {"_id": 0}).limit(20))
+        leads += list(db.crm_leads.find({"draft_text": {"$exists": False}}, {"_id": 0}).limit(20 - len(leads) or 1))
         return jsonify({"status": "success", "data": leads}), 200
     except Exception as e:
         return jsonify({"status": "error", "message": str(e)}), 500
@@ -41,6 +47,8 @@ def get_leads():
 @app.route('/api/run-agent', methods=['POST'])
 def trigger_agent():
     """Triggers the AI Agent to process un-drafted Kaggle leads."""
+    if not is_owner():
+        return jsonify({"status": "error", "message": "Only the owner can run the agent."}), 401
     try:
         print(" Waking up AI Co-Pilot...")
         
@@ -82,63 +90,22 @@ def trigger_agent():
 
 @app.route('/api/approve/<lead_id>', methods=['POST'])
 def approve_lead(lead_id):
-    """Endpoint to handle human-in-the-loop email approvals, edits, and live dispatch."""
-    # Sending real email requires a server-side secret (set ADMIN_TOKEN on the host)
-    token = os.getenv("ADMIN_TOKEN")
-    if not token or not hmac.compare_digest(request.headers.get("X-Admin-Token", "").encode(), token.encode()):
-        return jsonify({"status": "error", "message": "Not authorised to send."}), 401
-
+    """Saves the owner's edited draft and marks it approved. Nothing is emailed."""
+    if not is_owner():
+        return jsonify({"status": "error", "message": "Only the owner can approve."}), 401
     try:
-        # 1. Fetch the lead info from MongoDB to get the recipient email address
         lead = db.crm_leads.find_one({"lead_id": lead_id})
         if not lead:
-            return jsonify({"status": "error", "message": "Lead not found in database."}), 404
-
-        # Grab the email field (handles 'email' or 'email_address' depending on your schema)
-        recipient_email = lead.get("email") or lead.get("email_address")
-        if not recipient_email:
-            return jsonify({"status": "error", "message": "This lead does not have a valid email address associated."}), 400
-
-        # 2. Capture the edited text sent from the React frontend
-        data = request.json or {}
-        edited_text = data.get("draft_text")
-
-        # Determine final text content to send (fallback to existing draft if no edits made)
-        final_email_content = edited_text if edited_text else lead.get("draft_text", "")
-        
-        if not final_email_content:
-            return jsonify({"status": "error", "message": "No email content draft available to send."}), 400
-
-        # 3. Fire the real email through your SMTP transmission service!
-        # Converting linebreaks to HTML tags ensures formatting matches what was in your text box
-        safe_content = html.escape(final_email_content).replace("\n", "<br>")
-        body_html = f"<html><body style='font-family: Arial, sans-serif;'>{safe_content}</body></html>"
-        subject = f"Optimizing Solutions for {lead.get('company', 'Your Team')}"
-        
-        email_sent = send_sales_email(
-            to_email=recipient_email,
-            subject=subject,
-            body_html=body_html
-        )
-
-        if not email_sent:
-            return jsonify({"status": "error", "message": "Failed to route email through SMTP server."}), 500
-
-        # 4. If email transmission succeeds, update the database flags
-        update_fields = {
-            "draft_status": "Email Sent ", 
-            "status": "Engaging"
-        }
-        if edited_text:
-            update_fields["draft_text"] = edited_text
-
+            return jsonify({"status": "error", "message": "Lead not found."}), 404
+        data = request.get_json(silent=True) or {}
+        final_text = data.get("draft_text") or lead.get("draft_text")
+        if not final_text:
+            return jsonify({"status": "error", "message": "No draft to approve."}), 400
         db.crm_leads.update_one(
             {"lead_id": lead_id},
-            {"$set": update_fields}
+            {"$set": {"draft_text": final_text, "draft_status": "Approved"}}
         )
-        
-        return jsonify({"status": "success", "message": f"Lead {lead_id} approved and email dispatched successfully!"}), 200
-        
+        return jsonify({"status": "success", "message": f"Lead {lead_id} approved."}), 200
     except Exception as e:
         return jsonify({"status": "error", "message": str(e)}), 500
 

@@ -1,0 +1,4 @@
+frontend
+node_modules
+__pycache__
+sales_pipeline.csv

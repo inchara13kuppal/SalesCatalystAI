@@ -1,5 +1,9 @@
 import { useState, useEffect } from 'react';
 
+const API_URL = import.meta.env.VITE_API_URL || '';
+// Owner controls show only at <site>/?owner. The server still checks the token.
+const IS_OWNER = new URLSearchParams(window.location.search).has('owner');
+
 function App() {
   const [leads, setLeads] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -16,7 +20,7 @@ function App() {
       // The free backend sleeps when idle and takes about a minute to wake, so retry
       let response;
       for (let attempt = 0; attempt < 8; attempt++) {
-        response = await fetch('https://salescatalyst-api.onrender.com/api/leads').catch(() => null);
+        response = await fetch(`${API_URL}/api/leads`).catch(() => null);
         if (response?.ok) break;
         await new Promise((resolve) => setTimeout(resolve, 10000));
       }
@@ -44,9 +48,11 @@ function App() {
   }, [selectedLead]);
 
   const runAgent = async () => {
+    const token = window.prompt('Admin token:');
+    if (!token) return;
     setIsLoading(true);
     try {
-      const response = await fetch('https://salescatalyst-api.onrender.com/api/run-agent', { method: 'POST' });
+      const response = await fetch(`${API_URL}/api/run-agent`, { method: 'POST', headers: { 'X-Admin-Token': token } });
       if (!response.ok) throw new Error('Agent execution failed');
       await response.json();
       fetchLeads();
@@ -57,12 +63,21 @@ function App() {
     }
   };
 
+  const copyDraft = async () => {
+    try {
+      await navigator.clipboard.writeText(editableDraft);
+      alert('Draft copied.');
+    } catch {
+      alert('Could not copy. Select the text and copy it manually.');
+    }
+  };
+
   const handleApprove = async (leadId) => {
-    const token = window.prompt('Admin token required to send real email:');
+    const token = window.prompt('Admin token:');
     if (!token) return;
     try {
       // FIX 2: Pointing to the correct /api/approve endpoint
-      const response = await fetch(`https://salescatalyst-api.onrender.com/api/approve/${leadId}`, {
+      const response = await fetch(`${API_URL}/api/approve/${leadId}`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -90,6 +105,7 @@ function App() {
             </h1>
             <p className="text-gray-400 text-sm mt-2">Agentic Orchestration & CRM Intelligence</p>
           </div>
+          {IS_OWNER && (
           <div className="flex gap-4">
             <button 
               onClick={runAgent}
@@ -101,6 +117,7 @@ function App() {
               {isLoading ? ' Agent is Thinking...' : ' Run AI Co-Pilot'}
             </button>
           </div>
+          )}
         </header>
 
         {error && (
@@ -135,7 +152,7 @@ function App() {
                     <td className="p-5">
                       <span className={`px-3 py-1 rounded-full text-xs font-bold border ${
                         lead.draft_status === 'Pending Approval' ? 'bg-orange-900/30 text-orange-400 border-orange-800' : 
-                        lead.draft_status?.includes('Email Sent') ? 'bg-green-900/30 text-green-400 border-green-800' :
+                        lead.draft_status === 'Approved' ? 'bg-green-900/30 text-green-400 border-green-800' :
                         'bg-gray-800 text-gray-500 border-gray-700'
                       }`}>
                         {lead.draft_status || "Awaiting Scan"}
@@ -200,7 +217,7 @@ function App() {
                   />
                 ) : (
                   <div className="bg-gray-900 rounded-xl border border-gray-700 flex-grow p-6 flex items-center justify-center text-gray-500 font-sans italic text-center">
-                    Agent has not drafted an email for this lead yet. Click 'Run AI Co-Pilot' to scan CRM and generate artifacts.
+                    Agent has not drafted an email for this lead yet.
                   </div>
                 )}
               </div>
@@ -210,12 +227,18 @@ function App() {
             <div className="p-4 border-t border-gray-700 bg-gray-900 rounded-b-2xl flex justify-end gap-3">
               <button onClick={() => setSelectedLead(null)} className="px-5 py-2 rounded font-semibold text-gray-300 hover:bg-gray-800">Cancel</button>
               
-              {selectedLead.draft_text && !selectedLead.draft_status?.includes('Email Sent') && (
+              {selectedLead.draft_text && (
+                <button onClick={copyDraft} className="px-5 py-2 rounded font-semibold bg-blue-600 hover:bg-blue-500 text-white">
+                  Copy draft
+                </button>
+              )}
+
+              {IS_OWNER && selectedLead.draft_text && selectedLead.draft_status !== 'Approved' && (
                 <button 
                   onClick={() => handleApprove(selectedLead.lead_id)}
                   className="px-5 py-2 rounded font-semibold bg-green-600/20 text-green-400 border border-green-800 hover:bg-green-600 hover:text-white transition-colors"
                 >
-                  Approve & Send
+                  Approve
                 </button>
               )}
             </div>
