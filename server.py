@@ -1,4 +1,6 @@
 import os
+import hmac
+import html
 from flask import Flask, jsonify, request
 from flask_cors import CORS
 from pymongo import MongoClient
@@ -17,6 +19,16 @@ CORS(app)
 client = MongoClient(MONGO_URI)
 db = client.salescatalyst
 
+@app.route('/api/health', methods=['GET'])
+def health():
+    """Touches the database, so a scheduled ping also counts as Atlas activity."""
+    try:
+        client.admin.command('ping')
+        return jsonify({"status": "ok"}), 200
+    except Exception as e:
+        print(f"Health check failed: {e}")
+        return jsonify({"status": "db_unreachable"}), 503
+
 @app.route('/api/leads', methods=['GET'])
 def get_leads():
     """Endpoint for the frontend to fetch and display all leads."""
@@ -33,7 +45,7 @@ def trigger_agent():
         print(" Waking up AI Co-Pilot...")
         
         # 1. Find 1 lead to process (Limiting to 1 prevents the UI from timing out)
-        pending_leads = list(db.crm_leads.find({"draft_status": "Not Started"}).limit(1))
+        pending_leads = list(db.crm_leads.find({"draft_status": "Not Started", "status": {"$in": ["Stalled", "Cold"]}}).limit(1))
         
         if not pending_leads:
             return jsonify({"status": "success", "logs": "No new leads require attention."}), 200
@@ -51,13 +63,17 @@ def trigger_agent():
             You are an expert Enterprise SDR. 
             Look up the lead with ID '{lead_id}' at the company '{company}'.
             Their primary pain point is: "{pain_point}".
-            Call the `check_inbound_emails` tool to see if there are any unread messages from this lead.
+            Call `get_lead`, then `get_inventory_for_audience`, then `check_inbound_emails` with this lead_id to see if there are any unread messages from this lead.
             Draft a highly personalized sales email addressing their pain point and replying to any inbound messages.
             You MUST use the `save_draft_for_review` tool to save the final draft.
             """
             
             # TRIGGERING THE AI
             run_sales_catalyst_agent(custom_prompt=prompt)
+
+            saved = db.crm_leads.find_one({"lead_id": lead_id, "draft_status": "Pending Approval"})
+            if not saved:
+                return jsonify({"status": "error", "message": "Agent finished without saving a draft."}), 502
             
         return jsonify({"status": "success", "logs": "Agent successfully processed the lead."}), 200
         
@@ -67,6 +83,11 @@ def trigger_agent():
 @app.route('/api/approve/<lead_id>', methods=['POST'])
 def approve_lead(lead_id):
     """Endpoint to handle human-in-the-loop email approvals, edits, and live dispatch."""
+    # Sending real email requires a server-side secret (set ADMIN_TOKEN on the host)
+    token = os.getenv("ADMIN_TOKEN")
+    if not token or not hmac.compare_digest(request.headers.get("X-Admin-Token", "").encode(), token.encode()):
+        return jsonify({"status": "error", "message": "Not authorised to send."}), 401
+
     try:
         # 1. Fetch the lead info from MongoDB to get the recipient email address
         lead = db.crm_leads.find_one({"lead_id": lead_id})
@@ -90,7 +111,8 @@ def approve_lead(lead_id):
 
         # 3. Fire the real email through your SMTP transmission service!
         # Converting linebreaks to HTML tags ensures formatting matches what was in your text box
-        body_html = f"<html><body style='font-family: Arial, sans-serif;'>{final_email_content.replace('\n', '<br>')}</body></html>"
+        safe_content = html.escape(final_email_content).replace("\n", "<br>")
+        body_html = f"<html><body style='font-family: Arial, sans-serif;'>{safe_content}</body></html>"
         subject = f"Optimizing Solutions for {lead.get('company', 'Your Team')}"
         
         email_sent = send_sales_email(
@@ -122,4 +144,4 @@ def approve_lead(lead_id):
 
 if __name__ == '__main__':
     print(" Starting SalesCatalyst API Server on http://localhost:5000...")
-    app.run(debug=True, port=5000)
+    app.run(debug=False, port=5000)

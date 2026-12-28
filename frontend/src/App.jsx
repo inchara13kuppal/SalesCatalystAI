@@ -13,10 +13,17 @@ function App() {
     setIsFetching(true);
     try {
       // FIX 1: Pointing directly to the correct leads endpoint
-      const response = await fetch('https://salescatalyst-api.onrender.com/api/leads');
-      if (!response.ok) throw new Error('Failed to fetch leads');
+      // The free backend sleeps when idle and takes about a minute to wake, so retry
+      let response;
+      for (let attempt = 0; attempt < 8; attempt++) {
+        response = await fetch('https://salescatalyst-api.onrender.com/api/leads').catch(() => null);
+        if (response?.ok) break;
+        await new Promise((resolve) => setTimeout(resolve, 10000));
+      }
+      if (!response?.ok) throw new Error('Failed to fetch leads');
       const data = await response.json();
       setLeads(data.data);
+      setError(null);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -51,12 +58,15 @@ function App() {
   };
 
   const handleApprove = async (leadId) => {
+    const token = window.prompt('Admin token required to send real email:');
+    if (!token) return;
     try {
       // FIX 2: Pointing to the correct /api/approve endpoint
       const response = await fetch(`https://salescatalyst-api.onrender.com/api/approve/${leadId}`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          'X-Admin-Token': token,
         },
         body: JSON.stringify({ draft_text: editableDraft })
       });
@@ -101,7 +111,7 @@ function App() {
 
         <div className="bg-gray-800 rounded-xl shadow-2xl border border-gray-700 overflow-hidden">
           {isFetching ? (
-            <div className="p-12 text-center text-gray-400 animate-pulse">Syncing with MongoDB Atlas...</div>
+            <div className="p-12 text-center text-gray-400 animate-pulse">Waking the server and syncing (can take about a minute)...</div>
           ) : (
             <table className="w-full text-left border-collapse">
               <thead>
@@ -171,30 +181,8 @@ function App() {
                 </div>
 
                 <div className="bg-purple-900/20 p-4 rounded-xl border border-purple-800/50">
-                  <h3 className="text-xs font-bold text-purple-400 uppercase tracking-wider mb-3 flex items-center gap-2">
-                      Arize Guardrails
-                  </h3>
-                  <div className="space-y-3">
-                    <div>
-                      <div className="flex justify-between text-sm mb-1">
-                        <span className="text-gray-300">Factuality Score</span>
-                        <span className="text-green-400 font-mono">{selectedLead.arize_factuality || "0.98"}/1.0</span>
-                      </div>
-                      <div className="w-full bg-gray-700 rounded-full h-1.5"><div className="bg-green-500 h-1.5 rounded-full w-[98%]"></div></div>
-                    </div>
-                    <div>
-                      <div className="flex justify-between text-sm mb-1">
-                        <span className="text-gray-300">PII Leak Check</span>
-                        <span className="text-blue-400 font-mono">{selectedLead.arize_pii_check || "PASSED"}</span>
-                      </div>
-                    </div>
-                    <div>
-                      <div className="flex justify-between text-sm mb-1">
-                        <span className="text-gray-300">Tone Alignment</span>
-                        <span className="text-blue-400 font-mono">PROFESSIONAL</span>
-                      </div>
-                    </div>
-                  </div>
+                  <h3 className="text-xs font-bold text-purple-400 uppercase tracking-wider mb-2">Review before sending</h3>
+                  <p className="text-sm text-gray-300">Check every product claim, price and name in this draft. It has not been independently fact-checked.</p>
                 </div>
               </div>
 
