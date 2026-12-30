@@ -47,7 +47,8 @@ def get_leads():
             {"company": {"$in": ["Unknown", "", None]}}, {"_id": 0, "lead_id": 1})]
         return jsonify({"status": "success", "data": leads, "hidden_missing_company": hidden}), 200
     except Exception as e:
-        return jsonify({"status": "error", "message": str(e)}), 500
+        print(f"Request failed: {e}")  # details stay in the server log
+        return jsonify({"status": "error", "message": "Something went wrong. Check the server logs."}), 500
 
 @app.route('/api/run-agent', methods=['POST'])
 def trigger_agent():
@@ -91,7 +92,8 @@ def trigger_agent():
         return jsonify({"status": "success", "logs": "Agent successfully processed the lead."}), 200
         
     except Exception as e:
-        return jsonify({"status": "error", "message": str(e)}), 500
+        print(f"Request failed: {e}")  # details stay in the server log
+        return jsonify({"status": "error", "message": "Something went wrong. Check the server logs."}), 500
 
 @app.route('/api/approve/<lead_id>', methods=['POST'])
 def approve_lead(lead_id):
@@ -112,7 +114,8 @@ def approve_lead(lead_id):
         )
         return jsonify({"status": "success", "message": f"Lead {lead_id} approved."}), 200
     except Exception as e:
-        return jsonify({"status": "error", "message": str(e)}), 500
+        print(f"Request failed: {e}")  # details stay in the server log
+        return jsonify({"status": "error", "message": "Something went wrong. Check the server logs."}), 500
 
 if __name__ == '__main__':
     print(" Starting SalesCatalyst API Server on http://localhost:5000...")

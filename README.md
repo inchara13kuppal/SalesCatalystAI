@@ -4,6 +4,14 @@ A human-in-the-loop sales agent. It looks up a lead, matches a product from your
 
 **Live demo:** https://salescatalystai-web.vercel.app (view and copy drafts; running the agent is owner-only)
 
+## Screenshots
+
+| Lead list | Draft that passed evaluation |
+|---|---|
+| ![Lead list](docs/leads.png) | ![Passed draft](docs/passed.png) |
+| **Draft flagged by the checks** | **Phone layout** |
+| ![Flagged draft](docs/flagged.png) | ![Phone layout](docs/phone.png) |
+
 ## How it works
 
 1. **Agent:** Gemini (`gemini-3.5-flash-lite` by default) with function calling. It reaches MongoDB only through a small set of Python tools.
@@ -23,6 +31,9 @@ On 10 hand-written test drafts, the judge plus rule checks classified 10/10 corr
 
 - The checks reduce mistakes but cannot catch all of them. Review every draft.
 - The leak checks are pattern based, not full PII detection.
+- Evaluation scores the generated draft, not the owner's later edits.
+- Replies from leads are read only while drafting for a new lead; there is no live inbox connection.
+- Phoenix is used for evaluation only; tracing is not set up.
 - Lead data comes from a Kaggle CRM sales pipeline CSV. Job titles, pain points and company sizes were randomly generated for the demo.
 
 ## Run locally
