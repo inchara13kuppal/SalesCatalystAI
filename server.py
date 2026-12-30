@@ -33,13 +33,16 @@ def health():
         print(f"Health check failed: {e}")
         return jsonify({"status": "db_unreachable"}), 503
 
+# The source CSV has blank company names; hide those rows and never draft for them
+HAS_COMPANY = {"company": {"$nin": ["Unknown", "", None]}}
+
 @app.route('/api/leads', methods=['GET'])
 def get_leads():
     """Endpoint for the frontend to fetch and display all leads."""
     try:
         # Leads that already have a draft come first, so visitors see samples
-        leads = list(db.crm_leads.find({"draft_text": {"$exists": True}}, {"_id": 0}).limit(20))
-        leads += list(db.crm_leads.find({"draft_text": {"$exists": False}}, {"_id": 0}).limit(20 - len(leads) or 1))
+        leads = list(db.crm_leads.find({**HAS_COMPANY, "draft_text": {"$exists": True}}, {"_id": 0}).limit(20))
+        leads += list(db.crm_leads.find({**HAS_COMPANY, "draft_text": {"$exists": False}}, {"_id": 0}).limit(20 - len(leads) or 1))
         return jsonify({"status": "success", "data": leads}), 200
     except Exception as e:
         return jsonify({"status": "error", "message": str(e)}), 500
@@ -53,7 +56,7 @@ def trigger_agent():
         print(" Waking up AI Co-Pilot...")
         
         # 1. Find 1 lead to process (Limiting to 1 prevents the UI from timing out)
-        pending_leads = list(db.crm_leads.find({"draft_status": "Not Started", "status": {"$in": ["Stalled", "Cold"]}}).limit(1))
+        pending_leads = list(db.crm_leads.find({**HAS_COMPANY, "draft_status": "Not Started", "status": {"$in": ["Stalled", "Cold"]}}).limit(1))
         
         if not pending_leads:
             return jsonify({"status": "success", "logs": "No new leads require attention."}), 200

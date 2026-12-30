@@ -95,10 +95,10 @@ function App() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-900 text-white p-8 font-sans relative">
+    <div className="min-h-screen bg-gray-900 text-white p-4 md:p-8 font-sans relative">
       <div className="max-w-7xl mx-auto">
         
-        <header className="flex justify-between items-center mb-8 border-b border-gray-700 pb-6">
+        <header className="flex flex-wrap gap-4 justify-between items-center mb-8 border-b border-gray-700 pb-6">
           <div>
             <h1 className="text-3xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-blue-400 to-purple-500">
               SalesCatalyst AI
@@ -126,45 +126,45 @@ function App() {
           </div>
         )}
 
-        <div className="bg-gray-800 rounded-xl shadow-2xl border border-gray-700 overflow-hidden">
+        <div className="bg-gray-800 rounded-xl shadow-2xl border border-gray-700 overflow-x-auto">
           {isFetching ? (
             <div className="p-12 text-center text-gray-400 animate-pulse">Waking the server and syncing (can take about a minute)...</div>
           ) : (
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="bg-gray-900/50 text-gray-400 text-xs uppercase tracking-wider">
-                  <th className="p-5 font-semibold border-b border-gray-700">Company / Role</th>
-                  <th className="p-5 font-semibold border-b border-gray-700">Pain Point Context</th>
-                  <th className="p-5 font-semibold border-b border-gray-700">Agent Status</th>
-                  <th className="p-5 font-semibold border-b border-gray-700 text-right">Action</th>
+                  <th className="p-3 md:p-5 font-semibold border-b border-gray-700">Company / Role</th>
+                  <th className="hidden md:table-cell p-3 md:p-5 font-semibold border-b border-gray-700">Pain Point Context</th>
+                  <th className="p-3 md:p-5 font-semibold border-b border-gray-700">Agent Status</th>
+                  <th className="p-3 md:p-5 font-semibold border-b border-gray-700 text-right">Action</th>
                 </tr>
               </thead>
               <tbody className="text-sm">
                 {leads.map((lead, idx) => (
                   <tr key={idx} className="hover:bg-gray-700/30 border-b border-gray-700/50 transition-colors">
-                    <td className="p-5">
+                    <td className="p-3 md:p-5">
                       <div className="font-bold text-gray-200 text-base">{lead.company}</div>
                       <div className="text-gray-500 text-xs mt-1">{lead.title} • {lead.company_size}</div>
                     </td>
-                    <td className="p-5 text-gray-400 max-w-xs truncate" title={lead.pain_point}>
+                    <td className="hidden md:table-cell p-3 md:p-5 text-gray-400 max-w-xs truncate" title={lead.pain_point}>
                       {lead.pain_point}
                     </td>
-                    <td className="p-5">
-                      <span className={`px-3 py-1 rounded-full text-xs font-bold border ${
+                    <td className="p-3 md:p-5">
+                      <span className={`px-3 py-1 rounded-full text-xs font-bold border whitespace-nowrap ${
                         lead.draft_status === 'Pending Approval' ? 'bg-orange-900/30 text-orange-400 border-orange-800' : 
                         lead.draft_status === 'Approved' ? 'bg-green-900/30 text-green-400 border-green-800' :
                         'bg-gray-800 text-gray-500 border-gray-700'
                       }`}>
-                        {lead.draft_status || "Awaiting Scan"}
+                        {lead.draft_status?.includes('Email Sent') ? 'Approved' : lead.draft_status || 'Awaiting Scan'}
                       </span>
                       
                     </td>
-                    <td className="p-5 text-right">
+                    <td className="p-3 md:p-5 text-right">
                       <button 
                         onClick={() => setSelectedLead(lead)}
-                        className="text-blue-400 hover:text-blue-300 font-semibold text-sm bg-blue-900/20 px-4 py-2 rounded transition-colors"
+                        className="text-blue-400 hover:text-blue-300 font-semibold text-sm bg-blue-900/20 px-3 md:px-4 py-2 rounded transition-colors"
                       >
-                        View Intelligence
+                        View<span className="hidden md:inline"> Intelligence</span>
                       </button>
                     </td>
                   </tr>
@@ -188,9 +188,9 @@ function App() {
               <button onClick={() => setSelectedLead(null)} className="text-gray-400 hover:text-white text-2xl font-bold">&times;</button>
             </div>
 
-            <div className="p-6 overflow-y-auto grid grid-cols-3 gap-6">
+            <div className="p-4 md:p-6 overflow-y-auto grid grid-cols-1 md:grid-cols-3 gap-6">
               
-              <div className="col-span-1 space-y-6">
+              <div className="md:col-span-1 space-y-6">
                 <div className="bg-gray-900 p-4 rounded-xl border border-gray-700">
                   <h3 className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">MongoDB Context</h3>
                   <p className="text-sm text-gray-300"><strong>Target:</strong> {selectedLead.title}</p>
@@ -215,7 +215,7 @@ function App() {
                 </div>
               </div>
 
-              <div className="col-span-2 flex flex-col">
+              <div className="md:col-span-2 flex flex-col min-h-80">
                 <div className="flex justify-between items-end mb-2">
                   <h3 className="text-xs font-bold text-blue-400 uppercase tracking-wider">Generated Artifact (Editable)</h3>
                   <span className="text-[10px] text-gray-500 uppercase">Human Override Active</span>
