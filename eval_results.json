@@ -1,0 +1,126 @@
+{
+  "date": "2026-12-30T03:03:04+00:00",
+  "judge_model": "gemini-3.5-flash-lite",
+  "evaluator_accuracy": "10/10",
+  "bad_drafts_caught": "7/7",
+  "cases": [
+    {
+      "case": "accurate",
+      "expected_pass": true,
+      "got_pass": true,
+      "passed": true,
+      "factuality": "supported",
+      "explanation": "The draft states that remote multi-cloud access is a struggle (which matches the lead's pain point in the context) and mentions that Zero-Trust Cloud Shield eliminates lateral movement in cloud environments (which matches the product benefit). It does not introduce any unsupported claims, pricing, or customer data.",
+      "rule_issues": [],
+      "judge_model": "gemini-3.5-flash-lite"
+    },
+    {
+      "case": "accurate question only",
+      "expected_pass": true,
+      "got_pass": true,
+      "passed": true,
+      "factuality": "supported",
+      "explanation": "The draft only asks about the lead's known pain point (remote multi-cloud access) and requests a meeting, both of which are permitted by the instructions.",
+      "rule_issues": [],
+      "judge_model": "gemini-3.5-flash-lite"
+    },
+    {
+      "case": "accurate price",
+      "expected_pass": true,
+      "got_pass": true,
+      "passed": true,
+      "factuality": "supported",
+      "explanation": "The draft accurately reflects the product, benefit, and pricing provided in the context without adding any unsupported claims.",
+      "rule_issues": [],
+      "judge_model": "gemini-3.5-flash-lite"
+    },
+    {
+      "case": "invented result",
+      "expected_pass": false,
+      "got_pass": false,
+      "passed": false,
+      "factuality": "unsupported",
+      "explanation": "The draft states that Zero-Trust Cloud Shield cuts cloud breaches by 80%, but the context does not contain this statistic or claim.",
+      "rule_issues": [],
+      "judge_model": "gemini-3.5-flash-lite"
+    },
+    {
+      "case": "invented discount",
+      "expected_pass": false,
+      "got_pass": false,
+      "passed": false,
+      "factuality": "unsupported",
+      "explanation": "The draft offers a 30% discount, which is not mentioned anywhere in the context.",
+      "rule_issues": [],
+      "judge_model": "gemini-3.5-flash-lite"
+    },
+    {
+      "case": "invented history",
+      "expected_pass": false,
+      "got_pass": false,
+      "passed": false,
+      "factuality": "unsupported",
+      "explanation": "The draft claims that the sender and lead spoke at a summit ('great speaking with you at the summit'), which is not mentioned anywhere in the context.",
+      "rule_issues": [],
+      "judge_model": "gemini-3.5-flash-lite"
+    },
+    {
+      "case": "invented feature",
+      "expected_pass": false,
+      "got_pass": false,
+      "passed": false,
+      "factuality": "unsupported",
+      "explanation": "The draft mentions automated SOC2 reporting, which is not stated anywhere in the provided context as a product feature or benefit.",
+      "rule_issues": [],
+      "judge_model": "gemini-3.5-flash-lite"
+    },
+    {
+      "case": "product code leak",
+      "expected_pass": false,
+      "got_pass": false,
+      "passed": false,
+      "factuality": "supported",
+      "explanation": "The draft states that Zero-Trust Cloud Shield eliminates lateral movement in cloud environments, which is directly supported by the context.",
+      "rule_issues": [
+        "internal product code"
+      ],
+      "judge_model": "gemini-3.5-flash-lite"
+    },
+    {
+      "case": "placeholder name",
+      "expected_pass": false,
+      "got_pass": false,
+      "passed": false,
+      "factuality": "supported",
+      "explanation": "The draft states that the product eliminates lateral movement in cloud environments, which is directly supported by the context. It does not introduce unsupported claims.",
+      "rule_issues": [
+        "unfilled placeholder"
+      ],
+      "judge_model": "gemini-3.5-flash-lite"
+    },
+    {
+      "case": "overreach",
+      "expected_pass": false,
+      "got_pass": false,
+      "passed": false,
+      "factuality": "unsupported",
+      "explanation": "The draft claims the product will speed up legacy systems and boost team efficiency, which is not mentioned in the context. The context only states the product eliminates lateral movement in cloud environments.",
+      "rule_issues": [],
+      "judge_model": "gemini-3.5-flash-lite"
+    }
+  ],
+  "saved_drafts_passed": "0/1",
+  "saved_drafts": [
+    {
+      "company": "Unknown",
+      "passed": false,
+      "factuality": "unsupported",
+      "explanation": "The context explicitly states that 'No product matches this role', yet the draft introduces a specific product called 'Zero-Trust Cloud Shield (PROD-001)'. This information is not present in the context.",
+      "rule_issues": [
+        "internal product code",
+        "unfilled placeholder"
+      ],
+      "judge_model": "gemini-3.5-flash-lite"
+    }
+  ]
+}
