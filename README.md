@@ -6,11 +6,24 @@ A human-in-the-loop sales agent. It looks up a lead, matches a product from your
 
 ## Screenshots
 
-| Lead list | Draft that passed evaluation |
-|---|---|
-| ![Lead list](docs/leads.png) | ![Passed draft](docs/passed.png) |
-| **Draft flagged by the checks** | **Phone layout** |
-| ![Flagged draft](docs/flagged.png) | ![Phone layout](docs/phone.png) |
+### Lead list
+Drafted leads appear first, with a notice for leads hidden because data is missing.
+
+<img src="docs/leads.png" alt="Lead list with missing-data notice" width="800">
+
+### Draft that passed evaluation
+Each draft shows its factuality result, leak checks and the judge's reasoning.
+
+<img src="docs/passed.png" alt="Draft that passed evaluation" width="800">
+
+### Draft flagged by the checks
+An unfilled placeholder is caught and the draft is marked for review.
+
+<img src="docs/flagged.png" alt="Draft flagged for an unfilled placeholder" width="800">
+
+### Phone layout
+
+<img src="docs/phone.png" alt="Lead list on a phone" width="300">
 
 ## How it works
 
