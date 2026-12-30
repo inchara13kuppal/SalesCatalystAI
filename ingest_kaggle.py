@@ -56,6 +56,11 @@ try:
     # Select ONLY the columns our MongoDB schema actually needs
     final_columns = ['lead_id', 'name', 'title', 'company', 'company_size', 'status', 'pain_point', 'draft_status']
     df_clean = df[final_columns].head(100)
+
+    # Report gaps before they are filled, so blank data never goes unnoticed
+    missing = df_clean.isna().sum()
+    for column, count in missing[missing > 0].items():
+        print(f" WARNING: {count} of {len(df_clean)} rows are missing '{column}'")
     
     # 🐛 THE SILVER BULLET BUG FIX
     # 1. Fill standard blanks with "Unknown"

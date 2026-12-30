@@ -43,7 +43,9 @@ def get_leads():
         # Leads that already have a draft come first, so visitors see samples
         leads = list(db.crm_leads.find({**HAS_COMPANY, "draft_text": {"$exists": True}}, {"_id": 0}).limit(20))
         leads += list(db.crm_leads.find({**HAS_COMPANY, "draft_text": {"$exists": False}}, {"_id": 0}).limit(20 - len(leads) or 1))
-        return jsonify({"status": "success", "data": leads}), 200
+        hidden = [row.get("lead_id") for row in db.crm_leads.find(
+            {"company": {"$in": ["Unknown", "", None]}}, {"_id": 0, "lead_id": 1})]
+        return jsonify({"status": "success", "data": leads, "hidden_missing_company": hidden}), 200
     except Exception as e:
         return jsonify({"status": "error", "message": str(e)}), 500
 

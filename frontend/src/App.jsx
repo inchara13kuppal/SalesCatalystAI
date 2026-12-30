@@ -6,6 +6,7 @@ const IS_OWNER = new URLSearchParams(window.location.search).has('owner');
 
 function App() {
   const [leads, setLeads] = useState([]);
+  const [hiddenIds, setHiddenIds] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
   const [isFetching, setIsFetching] = useState(true);
   const [error, setError] = useState(null);
@@ -27,6 +28,7 @@ function App() {
       if (!response?.ok) throw new Error('Failed to fetch leads');
       const data = await response.json();
       setLeads(data.data);
+      setHiddenIds(data.hidden_missing_company || []);
       setError(null);
     } catch (err) {
       setError(err.message);
@@ -123,6 +125,13 @@ function App() {
         {error && (
           <div className="bg-red-900/50 border border-red-500 text-red-200 p-4 rounded-lg mb-6">
             Connection Error: {error}. Is your Python backend running?
+          </div>
+        )}
+
+        {hiddenIds.length > 0 && (
+          <div className="bg-yellow-900/30 border border-yellow-800 text-yellow-200 text-sm p-4 rounded-lg mb-6 break-words">
+            {hiddenIds.length} {hiddenIds.length === 1 ? 'lead' : 'leads'} hidden: missing company name
+            {IS_OWNER && <div className="text-xs text-yellow-400 mt-1">Lead IDs: {hiddenIds.join(', ')}</div>}
           </div>
         )}
 
