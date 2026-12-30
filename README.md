@@ -3,6 +3,7 @@
 A human-in-the-loop sales agent. It looks up a lead, matches a product from your inventory, drafts an outreach email, evaluates the draft, and waits for a person to approve it. It never sends email.
 
 **Live demo:** https://salescatalystai-web.vercel.app (view and copy drafts; running the agent is owner-only)
+**Skill on Agensi:** https://www.agensi.io/skills/b2b-outreach-drafter
 
 ## Screenshots
 
