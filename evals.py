@@ -1,6 +1,7 @@
 """Draft evaluation: rule checks in code, plus Arize Phoenix LLM-as-a-judge."""
 import os
 import re
+import time
 
 JUDGE_MODEL = os.getenv("GEMINI_JUDGE_MODEL", "gemini-3.5-flash-lite")
 
@@ -59,11 +60,24 @@ def judge_factuality(draft, context):
     return score.label == "supported", score.explanation or ""
 
 
+def judge_with_retry(draft, context, waits=(5, 15, 30)):
+    """Retries only when the model is busy or rate limited."""
+    for wait in waits:
+        try:
+            return judge_factuality(draft, context)
+        except Exception as e:
+            if not any(code in str(e) for code in ("429", "503")):
+                raise
+            print(f"Model busy, retrying in {wait} seconds...")
+            time.sleep(wait)
+    return judge_factuality(draft, context)
+
+
 def evaluate_draft(draft, context, internal_values=()):
     """Full evaluation. If the judge cannot run, the draft is never marked as passed."""
     issues = rule_check(draft, internal_values)
     try:
-        supported, explanation = judge_factuality(draft, context)
+        supported, explanation = judge_with_retry(draft, context)
         factuality = "supported" if supported else "unsupported"
     except Exception as e:
         print(f"Judge failed: {e}")
