@@ -198,8 +198,20 @@ function App() {
                 </div>
 
                 <div className="bg-purple-900/20 p-4 rounded-xl border border-purple-800/50">
-                  <h3 className="text-xs font-bold text-purple-400 uppercase tracking-wider mb-2">Review before sending</h3>
-                  <p className="text-sm text-gray-300">Check every product claim, price and name in this draft. It has not been independently fact-checked.</p>
+                  <h3 className="text-xs font-bold text-purple-400 uppercase tracking-wider mb-2">Arize Phoenix Evaluation</h3>
+                  {selectedLead.evaluation ? (
+                    <div className="text-sm text-gray-300 space-y-2">
+                      <p className={selectedLead.evaluation.passed ? 'text-green-400 font-bold' : 'text-orange-400 font-bold'}>
+                        {selectedLead.evaluation.passed ? 'PASSED' : 'FLAGGED: review carefully'}
+                      </p>
+                      <p>Factuality: {selectedLead.evaluation.factuality}</p>
+                      <p>Leak checks: {selectedLead.evaluation.rule_issues.join(', ') || 'no issues found'}</p>
+                      <p className="text-gray-400 text-xs">{selectedLead.evaluation.explanation}</p>
+                      <p className="text-gray-500 text-xs">Scores the generated draft, not later edits.</p>
+                    </div>
+                  ) : (
+                    <p className="text-sm text-gray-300">Not evaluated. Check every claim yourself.</p>
+                  )}
                 </div>
               </div>
 
