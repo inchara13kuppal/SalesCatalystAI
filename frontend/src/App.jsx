@@ -161,7 +161,7 @@ function App() {
                     <td className="p-3 md:p-5">
                       <span className={`px-3 py-1 rounded-full text-xs font-bold border whitespace-nowrap ${
                         lead.draft_status === 'Pending Approval' ? 'bg-orange-900/30 text-orange-400 border-orange-800' : 
-                        lead.draft_status === 'Approved' ? 'bg-green-900/30 text-green-400 border-green-800' :
+                        lead.draft_status === 'Approved' || lead.draft_status?.includes('Email Sent') ? 'bg-green-900/30 text-green-400 border-green-800' :
                         'bg-gray-800 text-gray-500 border-gray-700'
                       }`}>
                         {lead.draft_status?.includes('Email Sent') ? 'Approved' : lead.draft_status || 'Awaiting Scan'}
@@ -254,7 +254,7 @@ function App() {
                 </button>
               )}
 
-              {IS_OWNER && selectedLead.draft_text && selectedLead.draft_status !== 'Approved' && (
+              {IS_OWNER && selectedLead.draft_text && selectedLead.draft_status !== 'Approved' && !selectedLead.draft_status?.includes('Email Sent') && (
                 <button 
                   onClick={() => handleApprove(selectedLead.lead_id)}
                   className="px-5 py-2 rounded font-semibold bg-green-600/20 text-green-400 border border-green-800 hover:bg-green-600 hover:text-white transition-colors"
